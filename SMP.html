@@ -1,0 +1,3060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alpha Analytics | Advanced Stock Prediction Platform</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://s3.tradingview.com/tv.js"></script>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        :root {
+            --primary: #0a1a35;
+            --primary-light: #1a2b4a;
+            --secondary: #ffffff;
+            --accent: #3a86ff;
+            --accent-light: #5a9cff;
+            --success: #4caf50;
+            --danger: #f44336;
+            --warning: #ff9800;
+            --gray: #f5f5f5;
+            --gray-dark: #e0e0e0;
+            --text: #333333;
+            --text-light: #666666;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--gray);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header Styles */
+        header {
+            background-color: var(--primary);
+            color: var(--secondary);
+            padding: 15px 0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            font-size: 24px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .logo i {
+            color: var(--accent);
+            margin-right: 10px;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+        }
+
+        nav ul li {
+            margin-left: 25px;
+        }
+
+        nav ul li a {
+            color: var(--secondary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        nav ul li a i {
+            margin-right: 5px;
+        }
+
+        nav ul li a:hover, nav ul li a.active {
+            color: var(--accent);
+        }
+
+        .user-actions {
+            display: flex;
+            align-items: center;
+        }
+
+        .user-actions a {
+            color: var(--secondary);
+            text-decoration: none;
+            margin-left: 15px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .user-actions a i {
+            margin-right: 5px;
+        }
+
+        .user-actions .btn {
+            background-color: var(--accent);
+            color: var(--secondary);
+            padding: 8px 15px;
+            border-radius: 4px;
+            font-weight: 500;
+            transition: background-color 0.3s;
+            cursor: pointer;
+        }
+
+        .user-actions .btn:hover {
+            background-color: var(--accent-light);
+        }
+
+        /* Main Content */
+        .main-content {
+            display: flex;
+            min-height: calc(100vh - 140px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background-color: var(--primary-light);
+            color: var(--secondary);
+            padding: 20px 0;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+        }
+
+        .sidebar-menu li {
+            margin-bottom: 5px;
+        }
+
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: var(--secondary);
+            text-decoration: none;
+            transition: background-color 0.3s;
+            cursor: pointer;
+        }
+
+        .sidebar-menu li a i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+
+        .sidebar-menu li a:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-menu li.active a {
+            background-color: var(--accent);
+        }
+
+        /* Content Area */
+        .content {
+            flex: 1;
+            padding: 20px;
+            background-color: var(--secondary);
+            overflow-y: auto;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--gray-dark);
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        /* Dashboard Styles */
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background-color: var(--secondary);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--accent);
+        }
+
+        .stat-card h3 {
+            font-size: 14px;
+            color: var(--text-light);
+            margin-bottom: 10px;
+        }
+
+        .stat-card .value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-card .change {
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .change.positive {
+            color: var(--success);
+        }
+
+        .change.negative {
+            color: var(--danger);
+        }
+
+        .chart-container {
+            background-color: var(--secondary);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            height: 400px;
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+
+        .market-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .market-card {
+            background-color: var(--secondary);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .market-card h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+        }
+
+        .market-card h3 i {
+            margin-right: 10px;
+            color: var(--accent);
+        }
+
+        .market-list {
+            list-style: none;
+        }
+
+        .market-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--gray-dark);
+        }
+
+        .market-list li:last-child {
+            border-bottom: none;
+        }
+
+        .stock-name {
+            font-weight: 500;
+        }
+
+        .stock-price {
+            font-weight: 600;
+        }
+
+        /* Form Styles */
+        .form-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: var(--secondary);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid var(--gray-dark);
+            border-radius: 4px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .btn {
+            display: inline-block;
+            background-color: var(--accent);
+            color: var(--secondary);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .btn-block {
+            display: block;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background-color: var(--accent-light);
+        }
+
+        .btn-success {
+            background-color: var(--success);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+        }
+
+        .form-footer {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .form-footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        /* Table Styles */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--gray-dark);
+        }
+
+        .data-table th {
+            background-color: var(--primary);
+            color: var(--secondary);
+            font-weight: 600;
+        }
+
+        .data-table tr:hover {
+            background-color: var(--gray);
+        }
+
+        /* Footer */
+        footer {
+            background-color: var(--primary);
+            color: var(--secondary);
+            padding: 30px 0;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .footer-column {
+            flex: 1;
+            min-width: 200px;
+            margin-bottom: 20px;
+        }
+
+        .footer-column h3 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: var(--accent);
+        }
+
+        .footer-column ul {
+            list-style: none;
+        }
+
+        .footer-column ul li {
+            margin-bottom: 10px;
+        }
+
+        .footer-column ul li a {
+            color: var(--secondary);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-column ul li a:hover {
+            color: var(--accent);
+        }
+
+        .copyright {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .main-content {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                margin-bottom: 20px;
+            }
+
+            .sidebar-menu {
+                display: flex;
+                overflow-x: auto;
+            }
+
+            .sidebar-menu li {
+                flex-shrink: 0;
+                margin-bottom: 0;
+            }
+
+            .sidebar-menu li a {
+                padding: 10px 15px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header-container {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            nav ul {
+                margin-top: 15px;
+                flex-wrap: wrap;
+            }
+
+            nav ul li {
+                margin: 5px 10px 5px 0;
+            }
+
+            .user-actions {
+                margin-top: 15px;
+            }
+
+            .dashboard-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .market-overview {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Authentication Pages */
+        .auth-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .auth-left {
+            flex: 1;
+            background-color: var(--primary);
+            color: var(--secondary);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 50px;
+        }
+
+        .auth-left h1 {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        .auth-left p {
+            font-size: 18px;
+            line-height: 1.8;
+        }
+
+        .auth-right {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 50px;
+        }
+
+        @media (max-width: 768px) {
+            .auth-container {
+                flex-direction: column;
+            }
+
+            .auth-left, .auth-right {
+                padding: 30px;
+            }
+        }
+
+        /* TradingView Chart */
+        .tradingview-widget-container {
+            height: 100%;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--gray-dark);
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            font-weight: 500;
+            color: var(--text-light);
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Cards Grid */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .card {
+            background-color: var(--secondary);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .card-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 10px 0;
+        }
+
+        /* Prediction Cards */
+        .prediction-card {
+            background-color: var(--secondary);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .prediction-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .prediction-stock {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .prediction-confidence {
+            background-color: var(--accent);
+            color: var(--secondary);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .prediction-graph {
+            height: 200px;
+            margin: 15px 0;
+        }
+
+        .prediction-dates {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+
+        .prediction-date {
+            text-align: center;
+        }
+
+        .prediction-price {
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+        /* Admin Panel */
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .admin-card {
+            background-color: var(--secondary);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .admin-card i {
+            font-size: 30px;
+            color: var(--accent);
+            margin-bottom: 10px;
+        }
+
+        .admin-card .value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 10px 0;
+        }
+
+        .admin-card .label {
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: var(--accent);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 4px;
+            color: white;
+            z-index: 1001;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transform: translateX(150%);
+            transition: transform 0.3s ease;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background-color: var(--success);
+        }
+
+        .notification.error {
+            background-color: var(--danger);
+        }
+
+        /* Hidden elements */
+        .hidden {
+            display: none;
+        }
+
+        /* Page Content */
+        .page-content {
+            display: none;
+        }
+
+        .page-content.active {
+            display: block;
+        }
+
+        /* Buy/Sell Form */
+        .trade-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .trade-section {
+            background-color: var(--secondary);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .trade-section h3 {
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+
+        /* News Grid */
+        .news-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .news-card {
+            background-color: var(--secondary);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .news-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .news-card h3 {
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .news-card .news-meta {
+            color: var(--text-light);
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .news-card .news-summary {
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        /* FAQ Section */
+        .faq-item {
+            margin-bottom: 20px;
+            border: 1px solid var(--gray-dark);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .faq-question {
+            padding: 15px 20px;
+            background-color: var(--primary-light);
+            color: var(--secondary);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .faq-answer {
+            padding: 15px 20px;
+            background-color: var(--secondary);
+            display: none;
+        }
+
+        .faq-item.active .faq-answer {
+            display: block;
+        }
+
+        /* Support Ticket */
+        .ticket {
+            border: 1px solid var(--gray-dark);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .ticket-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .ticket-status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .status-open {
+            background-color: var(--warning);
+            color: white;
+        }
+
+        .status-closed {
+            background-color: var(--success);
+            color: white;
+        }
+
+        /* Live Chat */
+        .chat-container {
+            border: 1px solid var(--gray-dark);
+            border-radius: 8px;
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .chat-input {
+            padding: 15px;
+            border-top: 1px solid var(--gray-dark);
+            display: flex;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid var(--gray-dark);
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 8px;
+            max-width: 80%;
+        }
+
+        .message.user {
+            background-color: var(--accent);
+            color: white;
+            margin-left: auto;
+        }
+
+        .message.support {
+            background-color: var(--gray);
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+    <!-- Notification System -->
+    <div id="notification" class="notification"></div>
+
+    <!-- Authentication Pages -->
+    <div id="auth-pages">
+        <!-- Login Page -->
+        <div id="login-page" class="auth-container">
+            <div class="auth-left">
+                <h1>Welcome to Alpha Analytics</h1>
+                <p>Access advanced stock predictions, real-time market data, and AI-powered insights to make informed investment decisions.</p>
+                <div style="margin-top: 30px;">
+                    <h3>Why Choose Alpha Analytics?</h3>
+                    <ul style="margin-top: 15px; line-height: 2;">
+                        <li><i class="fas fa-check"></i> AI-Powered Stock Predictions</li>
+                        <li><i class="fas fa-check"></i> Real-time Market Data</li>
+                        <li><i class="fas fa-check"></i> Portfolio Management Tools</li>
+                        <li><i class="fas fa-check"></i> Professional Analytics</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="auth-right">
+                <div class="form-container">
+                    <h2 style="text-align: center; margin-bottom: 30px; color: var(--primary);">Sign In to Your Account</h2>
+                    <form id="login-form">
+                        <div class="form-group">
+                            <label for="login-email">Email Address</label>
+                            <input type="email" id="login-email" class="form-control" placeholder="Enter your email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="login-password">Password</label>
+                            <input type="password" id="login-password" class="form-control" placeholder="Enter your password" required>
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-block">Sign In</button>
+                        </div>
+                        <div class="form-footer">
+                            <p>Don't have an account? <a href="#" id="show-signup">Sign up here</a></p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Signup Page -->
+        <div id="signup-page" class="auth-container hidden">
+            <div class="auth-left">
+                <h1>Join Alpha Analytics Today</h1>
+                <p>Create your account to unlock the full potential of our AI-driven stock prediction platform and take control of your investments.</p>
+                <div style="margin-top: 30px;">
+                    <h3>What You'll Get:</h3>
+                    <ul style="margin-top: 15px; line-height: 2;">
+                        <li><i class="fas fa-chart-line"></i> Advanced Prediction Models</li>
+                        <li><i class="fas fa-bell"></i> Real-time Alerts</li>
+                        <li><i class="fas fa-portfolio"></i> Portfolio Tracking</li>
+                        <li><i class="fas fa-robot"></i> AI Investment Insights</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="auth-right">
+                <div class="form-container">
+                    <h2 style="text-align: center; margin-bottom: 30px; color: var(--primary);">Create Your Account</h2>
+                    <form id="signup-form">
+                        <div class="form-group">
+                            <label for="signup-username">Username</label>
+                            <input type="text" id="signup-username" class="form-control" placeholder="Choose a username" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="signup-email">Email Address</label>
+                            <input type="email" id="signup-email" class="form-control" placeholder="Enter your email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="signup-password">Password</label>
+                            <input type="password" id="signup-password" class="form-control" placeholder="Create a password" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="signup-confirm">Confirm Password</label>
+                            <input type="password" id="signup-confirm" class="form-control" placeholder="Confirm your password" required>
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-block">Create Account</button>
+                        </div>
+                        <div class="form-footer">
+                            <p>Already have an account? <a href="#" id="show-login">Sign in here</a></p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application (hidden until authenticated) -->
+    <div id="main-app" class="hidden">
+        <!-- Header -->
+        <header>
+            <div class="container header-container">
+                <div class="logo" id="logo-home">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Alpha Analytics</span>
+                </div>
+                <nav>
+                    <ul>
+                        <li><a href="#" class="nav-link active" data-page="dashboard"><i class="fas fa-home"></i> Dashboard</a></li>
+                        <li><a href="#" class="nav-link" data-page="portfolio"><i class="fas fa-chart-pie"></i> Portfolio</a></li>
+                        <li><a href="#" class="nav-link" data-page="my-stocks"><i class="fas fa-coins"></i> My Stocks</a></li>
+                        <li><a href="#" class="nav-link" data-page="predictions"><i class="fas fa-lightbulb"></i> Predictions</a></li>
+                        <li><a href="#" class="nav-link" data-page="news"><i class="fas fa-newspaper"></i> News</a></li>
+                    </ul>
+                </nav>
+                <div class="user-actions">
+                    <a href="#" id="search-btn"><i class="fas fa-search"></i></a>
+                    <a href="#" id="notifications-btn"><i class="fas fa-bell"></i></a>
+                    <a href="#" class="nav-link" data-page="profile" id="user-profile"><i class="fas fa-user"></i> <span id="username-display">User</span></a>
+                    <a href="#" class="btn" id="logout-btn">Log Out</a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <ul class="sidebar-menu">
+                    <li class="active"><a href="#" class="sidebar-link" data-page="dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                    <li><a href="#" class="sidebar-link" data-page="portfolio-overview"><i class="fas fa-chart-pie"></i> Portfolio Overview</a></li>
+                    <li><a href="#" class="sidebar-link" data-page="portfolio-holdings"><i class="fas fa-list"></i> Portfolio Holdings</a></li>
+                    <li><a href="#" class="sidebar-link" data-page="my-stocks"><i class="fas fa-coins"></i> My Stocks</a></li>
+                    <li><a href="#" class="sidebar-link" data-page="money-deposit"><i class="fas fa-money-bill-wave"></i> Money Deposit</a></li>
+                    <li><a href="#" class="sidebar-link" data-page="market-insights"><i class="fas fa-chart-bar"></i> Market Insights</a></li>
+                    <li><a href="#" class="sidebar-link" data-page="market-stock"><i class="fas fa-chart-line"></i> Market Stock</a></li>
+                    <li><a href="#" class="sidebar-link" data-page="predictions"><i class="fas fa-robot"></i> Predictions</a></li>
+                    <li><a href="#" class="sidebar-link" data-page="news-updates"><i class="fas fa-newspaper"></i> News Updates</a></li>
+                    <li><a href="#" class="sidebar-link" data-page="help-center"><i class="fas fa-question-circle"></i> Help Center</a></li>
+                    <li><a href="#" class="sidebar-link" data-page="user-profile"><i class="fas fa-user"></i> User Profile</a></li>
+                    <li><a href="#" class="sidebar-link" data-page="settings"><i class="fas fa-cog"></i> Settings</a></li>
+                    <li><a href="#" class="sidebar-link" data-page="admin-panel"><i class="fas fa-user-shield"></i> Admin Panel</a></li>
+                </ul>
+            </div>
+
+            <!-- Content Area -->
+            <div class="content">
+                <!-- Dashboard Page -->
+                <div id="dashboard-page" class="page-content active">
+                    <div class="page-header">
+                        <h1 class="page-title">Dashboard</h1>
+                        <div class="date-selector">
+                            <select class="form-control" style="width: auto; display: inline-block;">
+                                <option>Today</option>
+                                <option>This Week</option>
+                                <option>This Month</option>
+                                <option>This Year</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Dashboard Stats -->
+                    <div class="dashboard-stats">
+                        <div class="stat-card">
+                            <h3>Total Portfolio Value</h3>
+                            <div class="value" id="portfolio-value">$124,567.89</div>
+                            <div class="change positive">+2.34% <i class="fas fa-arrow-up"></i></div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Today's Gain/Loss</h3>
+                            <div class="value" id="daily-change">+$1,234.56</div>
+                            <div class="change positive">+1.25% <i class="fas fa-arrow-up"></i></div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Cash Balance</h3>
+                            <div class="value" id="cash-balance">$12,345.67</div>
+                            <div class="change">Available</div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>AI Prediction Accuracy</h3>
+                            <div class="value" id="prediction-accuracy">87.4%</div>
+                            <div class="change positive">+2.1% <i class="fas fa-arrow-up"></i></div>
+                        </div>
+                    </div>
+
+                    <!-- TradingView Chart -->
+                    <div class="chart-container">
+                        <div class="chart-title">Live Stock Chart - <span id="chart-symbol">AAPL</span> (Apple Inc.)</div>
+                        <div id="tradingview-chart" style="height: 100%;"></div>
+                    </div>
+
+                    <!-- Market Overview -->
+                    <div class="market-overview">
+                        <div class="market-card">
+                            <h3><i class="fas fa-globe-americas"></i> International Markets</h3>
+                            <ul class="market-list" id="international-markets">
+                                <!-- Data will be populated by JavaScript -->
+                            </ul>
+                        </div>
+                        <div class="market-card">
+                            <h3><i class="fas fa-bolt"></i> Top Movers</h3>
+                            <ul class="market-list" id="top-movers">
+                                <!-- Data will be populated by JavaScript -->
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Portfolio Holdings -->
+                    <div class="chart-container">
+                        <div class="chart-title">Your Portfolio Holdings</div>
+                        <table class="data-table" id="portfolio-holdings">
+                            <thead>
+                                <tr>
+                                    <th>Stock</th>
+                                    <th>Quantity</th>
+                                    <th>Avg. Buy Price</th>
+                                    <th>Current Price</th>
+                                    <th>Profit/Loss</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Portfolio Overview Page -->
+                <div id="portfolio-overview-page" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title">Portfolio Overview</h1>
+                        <div class="date-selector">
+                            <select class="form-control" style="width: auto; display: inline-block;">
+                                <option>Today</option>
+                                <option>This Week</option>
+                                <option>This Month</option>
+                                <option>This Year</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-stats">
+                        <div class="stat-card">
+                            <h3>Total Investment</h3>
+                            <div class="value">$98,765.43</div>
+                            <div class="change">Initial Capital</div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Current Value</h3>
+                            <div class="value">$124,567.89</div>
+                            <div class="change positive">+26.1% <i class="fas fa-arrow-up"></i></div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Total Profit/Loss</h3>
+                            <div class="value">+$25,802.46</div>
+                            <div class="change positive">+26.1% <i class="fas fa-arrow-up"></i></div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Today's Change</h3>
+                            <div class="value">+$1,234.56</div>
+                            <div class="change positive">+1.25% <i class="fas fa-arrow-up"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Portfolio Performance</div>
+                        <canvas id="portfolio-performance-chart"></canvas>
+                    </div>
+
+                    <div class="market-overview">
+                        <div class="market-card">
+                            <h3><i class="fas fa-chart-pie"></i> Asset Allocation</h3>
+                            <canvas id="asset-allocation-chart" height="250"></canvas>
+                        </div>
+                        <div class="market-card">
+                            <h3><i class="fas fa-trophy"></i> Top Performers</h3>
+                            <ul class="market-list" id="top-performers">
+                                <li>
+                                    <span class="stock-name">NVDA</span>
+                                    <span class="stock-price">+45.2% <span class="change positive">+$8,450</span></span>
+                                </li>
+                                <li>
+                                    <span class="stock-name">TSLA</span>
+                                    <span class="stock-price">+32.7% <span class="change positive">+$6,210</span></span>
+                                </li>
+                                <li>
+                                    <span class="stock-name">AMD</span>
+                                    <span class="stock-price">+28.9% <span class="change positive">+$4,890</span></span>
+                                </li>
+                                <li>
+                                    <span class="stock-name">AAPL</span>
+                                    <span class="stock-price">+18.4% <span class="change positive">+$3,670</span></span>
+                                </li>
+                                <li>
+                                    <span class="stock-name">MSFT</span>
+                                    <span class="stock-price">+15.6% <span class="change positive">+$2,980</span></span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Portfolio Holdings Page -->
+                <div id="portfolio-holdings-page" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title">Portfolio Holdings</h1>
+                        <button class="btn"><i class="fas fa-plus"></i> Add Holding</button>
+                    </div>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Stock</th>
+                                <th>Quantity</th>
+                                <th>Avg. Buy Price</th>
+                                <th>Current Price</th>
+                                <th>Total Value</th>
+                                <th>Profit/Loss</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>AAPL</td>
+                                <td>25</td>
+                                <td>$145.67</td>
+                                <td>$178.32</td>
+                                <td>$4,458.00</td>
+                                <td class="positive">+$816.25 (+22.4%)</td>
+                                <td>
+                                    <button class="btn btn-success" style="padding: 5px 10px; margin-right: 5px;">Buy</button>
+                                    <button class="btn btn-danger" style="padding: 5px 10px;">Sell</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>MSFT</td>
+                                <td>15</td>
+                                <td>$285.43</td>
+                                <td>$329.81</td>
+                                <td>$4,947.15</td>
+                                <td class="positive">+$665.70 (+15.5%)</td>
+                                <td>
+                                    <button class="btn btn-success" style="padding: 5px 10px; margin-right: 5px;">Buy</button>
+                                    <button class="btn btn-danger" style="padding: 5px 10px;">Sell</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>NVDA</td>
+                                <td>8</td>
+                                <td>$385.21</td>
+                                <td>$459.67</td>
+                                <td>$3,677.36</td>
+                                <td class="positive">+$595.68 (+19.3%)</td>
+                                <td>
+                                    <button class="btn btn-success" style="padding: 5px 10px; margin-right: 5px;">Buy</button>
+                                    <button class="btn btn-danger" style="padding: 5px 10px;">Sell</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>TSLA</td>
+                                <td>12</td>
+                                <td>$215.78</td>
+                                <td>$245.89</td>
+                                <td>$2,950.68</td>
+                                <td class="positive">+$361.32 (+14.0%)</td>
+                                <td>
+                                    <button class="btn btn-success" style="padding: 5px 10px; margin-right: 5px;">Buy</button>
+                                    <button class="btn btn-danger" style="padding: 5px 10px;">Sell</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>GOOGL</td>
+                                <td>5</td>
+                                <td>$125.45</td>
+                                <td>$134.27</td>
+                                <td>$671.35</td>
+                                <td class="positive">+$44.10 (+7.0%)</td>
+                                <td>
+                                    <button class="btn btn-success" style="padding: 5px 10px; margin-right: 5px;">Buy</button>
+                                    <button class="btn btn-danger" style="padding: 5px 10px;">Sell</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- My Stocks Page -->
+                <div id="my-stocks-page" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title">My Stocks</h1>
+                        <div class="search-box">
+                            <input type="text" class="form-control" placeholder="Search stocks..." style="width: 300px;">
+                        </div>
+                    </div>
+
+                    <div class="cards-grid">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">AAPL</div>
+                                <div class="change positive">+2.34%</div>
+                            </div>
+                            <div class="card-value">$178.32</div>
+                            <div>Apple Inc.</div>
+                            <div style="margin-top: 15px;">
+                                <button class="btn btn-success" style="width: 100%; margin-bottom: 10px;">Buy</button>
+                                <button class="btn btn-danger" style="width: 100%;">Sell</button>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">MSFT</div>
+                                <div class="change positive">+1.56%</div>
+                            </div>
+                            <div class="card-value">$329.81</div>
+                            <div>Microsoft Corporation</div>
+                            <div style="margin-top: 15px;">
+                                <button class="btn btn-success" style="width: 100%; margin-bottom: 10px;">Buy</button>
+                                <button class="btn btn-danger" style="width: 100%;">Sell</button>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">NVDA</div>
+                                <div class="change positive">+3.45%</div>
+                            </div>
+                            <div class="card-value">$459.67</div>
+                            <div>NVIDIA Corporation</div>
+                            <div style="margin-top: 15px;">
+                                <button class="btn btn-success" style="width: 100%; margin-bottom: 10px;">Buy</button>
+                                <button class="btn btn-danger" style="width: 100%;">Sell</button>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">TSLA</div>
+                                <div class="change positive">+2.89%</div>
+                            </div>
+                            <div class="card-value">$245.89</div>
+                            <div>Tesla Inc.</div>
+                            <div style="margin-top: 15px;">
+                                <button class="btn btn-success" style="width: 100%; margin-bottom: 10px;">Buy</button>
+                                <button class="btn btn-danger" style="width: 100%;">Sell</button>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">AMZN</div>
+                                <div class="change negative">-0.67%</div>
+                            </div>
+                            <div class="card-value">$134.56</div>
+                            <div>Amazon.com Inc.</div>
+                            <div style="margin-top: 15px;">
+                                <button class="btn btn-success" style="width: 100%; margin-bottom: 10px;">Buy</button>
+                                <button class="btn btn-danger" style="width: 100%;">Sell</button>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">GOOGL</div>
+                                <div class="change positive">+0.89%</div>
+                            </div>
+                            <div class="card-value">$134.27</div>
+                            <div>Alphabet Inc.</div>
+                            <div style="margin-top: 15px;">
+                                <button class="btn btn-success" style="width: 100%; margin-bottom: 10px;">Buy</button>
+                                <button class="btn btn-danger" style="width: 100%;">Sell</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Money Deposit Page -->
+                <div id="money-deposit-page" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title">Money Deposit</h1>
+                    </div>
+
+                    <div class="form-container">
+                        <h2 style="text-align: center; margin-bottom: 30px; color: var(--primary);">Add Funds to Your Account</h2>
+                        <form id="deposit-form">
+                            <div class="form-group">
+                                <label for="deposit-amount">Amount</label>
+                                <input type="number" id="deposit-amount" class="form-control" placeholder="Enter amount" min="10" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="payment-method">Payment Method</label>
+                                <select id="payment-method" class="form-control" required>
+                                    <option value="">Select payment method</option>
+                                    <option value="credit-card">Credit Card</option>
+                                    <option value="debit-card">Debit Card</option>
+                                    <option value="bank-transfer">Bank Transfer</option>
+                                    <option value="paypal">PayPal</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="card-number">Card Number</label>
+                                <input type="text" id="card-number" class="form-control" placeholder="1234 5678 9012 3456" required>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                                <div class="form-group">
+                                    <label for="expiry-date">Expiry Date</label>
+                                    <input type="text" id="expiry-date" class="form-control" placeholder="MM/YY" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="cvv">CVV</label>
+                                    <input type="text" id="cvv" class="form-control" placeholder="123" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <button type="submit" class="btn btn-block">Deposit Funds</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="chart-container" style="margin-top: 30px;">
+                        <div class="chart-title">Transaction History</div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Description</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>2023-10-15</td>
+                                    <td>Account Deposit</td>
+                                    <td class="positive">+$5,000.00</td>
+                                    <td><span class="status-closed">Completed</span></td>
+                                </tr>
+                                <tr>
+                                    <td>2023-10-10</td>
+                                    <td>Account Deposit</td>
+                                    <td class="positive">+$2,500.00</td>
+                                    <td><span class="status-closed">Completed</span></td>
+                                </tr>
+                                <tr>
+                                    <td>2023-10-01</td>
+                                    <td>Account Deposit</td>
+                                    <td class="positive">+$1,000.00</td>
+                                    <td><span class="status-closed">Completed</span></td>
+                                </tr>
+                                <tr>
+                                    <td>2023-09-25</td>
+                                    <td>Stock Purchase - AAPL</td>
+                                    <td class="negative">-$3,641.75</td>
+                                    <td><span class="status-closed">Completed</span></td>
+                                </tr>
+                                <tr>
+                                    <td>2023-09-20</td>
+                                    <td>Stock Purchase - MSFT</td>
+                                    <td class="negative">-$4,281.45</td>
+                                    <td><span class="status-closed">Completed</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Market Insights Page -->
+                <div id="market-insights-page" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title">Market Insights</h1>
+                        <div class="date-selector">
+                            <select class="form-control" style="width: auto; display: inline-block;">
+                                <option>Today</option>
+                                <option>This Week</option>
+                                <option>This Month</option>
+                                <option>This Year</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-stats">
+                        <div class="stat-card">
+                            <h3>Market Sentiment</h3>
+                            <div class="value">Bullish</div>
+                            <div class="change positive">+5.2% <i class="fas fa-arrow-up"></i></div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Volatility Index</h3>
+                            <div class="value">18.5</div>
+                            <div class="change negative">-2.1% <i class="fas fa-arrow-down"></i></div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>AI Confidence</h3>
+                            <div class="value">87.4%</div>
+                            <div class="change positive">+1.2% <i class="fas fa-arrow-up"></i></div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Recommended Action</h3>
+                            <div class="value">Buy</div>
+                            <div class="change">Tech Stocks</div>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">Sector Performance</div>
+                        <canvas id="sector-performance-chart"></canvas>
+                    </div>
+
+                    <div class="market-overview">
+                        <div class="market-card">
+                            <h3><i class="fas fa-robot"></i> AI Insights</h3>
+                            <div style="margin-top: 15px;">
+                                <h4>Market Outlook</h4>
+                                <p>Our AI models predict continued growth in the technology sector, with particular strength in semiconductor stocks. NVIDIA (NVDA) and AMD show strong momentum signals.</p>
+                                
+                                <h4 style="margin-top: 20px;">Risk Assessment</h4>
+                                <p>Market volatility is expected to remain low based on current indicators. The AI recommends a 70% allocation to growth stocks and 30% to value stocks.</p>
+                                
+                                <h4 style="margin-top: 20px;">Top Recommendations</h4>
+                                <ul style="margin-top: 10px; padding-left: 20px;">
+                                    <li>NVDA - Strong buy signal, 92% confidence</li>
+                                    <li>TSLA - Moderate buy signal, 78% confidence</li>
+                                    <li>MSFT - Long-term growth, 85% confidence</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="market-card">
+                            <h3><i class="fas fa-chart-line"></i> Technical Analysis</h3>
+                            <div style="margin-top: 15px;">
+                                <h4>Moving Averages</h4>
+                                <p>Most major indices are trading above their 50-day and 200-day moving averages, indicating bullish trends.</p>
+                                
+                                <h4 style="margin-top: 20px;">RSI Indicators</h4>
+                                <p>The Relative Strength Index shows that most tech stocks are in neutral territory, suggesting room for growth.</p>
+                                
+                                <h4 style="margin-top: 20px;">Support & Resistance</h4>
+                                <p>Key support levels for S&P 500 at 4,200 with resistance at 4,600. Breaking resistance could signal further gains.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Market Stock Page -->
+                <div id="market-stock-page" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title">Stock Analysis - AAPL (Apple Inc.)</h1>
+                        <div class="stock-actions">
+                            <button class="btn btn-success"><i class="fas fa-shopping-cart"></i> Buy</button>
+                            <button class="btn btn-danger"><i class="fas fa-money-bill-wave"></i> Sell</button>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-stats">
+                        <div class="stat-card">
+                            <h3>Current Price</h3>
+                            <div class="value">$178.32</div>
+                            <div class="change positive">+2.34% <i class="fas fa-arrow-up"></i></div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Today's Range</h3>
+                            <div class="value">$175.45 - $179.20</div>
+                            <div class="change">Normal Volatility</div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>52-Week Range</h3>
+                            <div class="value">$124.17 - $182.63</div>
+                            <div class="change">+43.6% from low</div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Market Cap</h3>
+                            <div class="value">$2.8T</div>
+                            <div class="change">Largest by cap</div>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-title">AAPL Stock Chart</div>
+                        <div id="stock-detail-chart" style="height: 100%;"></div>
+                    </div>
+
+                    <div class="trade-form">
+                        <div class="trade-section">
+                            <h3>Buy Order</h3>
+                            <div class="form-group">
+                                <label for="buy-quantity">Quantity</label>
+                                <input type="number" id="buy-quantity" class="form-control" value="10" min="1">
+                            </div>
+                            <div class="form-group">
+                                <label for="buy-price">Price</label>
+                                <input type="number" id="buy-price" class="form-control" value="178.32" step="0.01">
+                            </div>
+                            <div class="form-group">
+                                <label for="buy-total">Total Cost</label>
+                                <input type="text" id="buy-total" class="form-control" value="$1,783.20" readonly>
+                            </div>
+                            <button class="btn btn-success btn-block">Place Buy Order</button>
+                        </div>
+
+                        <div class="trade-section">
+                            <h3>Sell Order</h3>
+                            <div class="form-group">
+                                <label for="sell-quantity">Quantity</label>
+                                <input type="number" id="sell-quantity" class="form-control" value="10" min="1">
+                            </div>
+                            <div class="form-group">
+                                <label for="sell-price">Price</label>
+                                <input type="number" id="sell-price" class="form-control" value="178.32" step="0.01">
+                            </div>
+                            <div class="form-group">
+                                <label for="sell-total">Total Value</label>
+                                <input type="text" id="sell-total" class="form-control" value="$1,783.20" readonly>
+                            </div>
+                            <button class="btn btn-danger btn-block">Place Sell Order</button>
+                        </div>
+                    </div>
+
+                    <div class="market-overview" style="margin-top: 30px;">
+                        <div class="market-card">
+                            <h3><i class="fas fa-newspaper"></i> Related News</h3>
+                            <div class="news-list">
+                                <div class="news-card">
+                                    <h3>Apple Announces New iPhone 15</h3>
+                                    <div class="news-meta">Financial Times - 2 hours ago</div>
+                                    <div class="news-summary">Apple unveils iPhone 15 with revolutionary camera technology and improved battery life, driving stock price up 2.3%.</div>
+                                </div>
+                                <div class="news-card">
+                                    <h3>Analysts Raise Apple Price Target</h3>
+                                    <div class="news-meta">Bloomberg - 5 hours ago</div>
+                                    <div class="news-summary">Multiple analysts increase Apple price targets citing strong services growth and iPhone demand.</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="market-card">
+                            <h3><i class="fas fa-chart-bar"></i> Company Fundamentals</h3>
+                            <table class="data-table">
+                                <tr>
+                                    <td>P/E Ratio</td>
+                                    <td>29.8</td>
+                                </tr>
+                                <tr>
+                                    <td>EPS</td>
+                                    <td>$5.98</td>
+                                </tr>
+                                <tr>
+                                    <td>Dividend Yield</td>
+                                    <td>0.55%</td>
+                                </tr>
+                                <tr>
+                                    <td>Revenue (TTM)</td>
+                                    <td>$383.3B</td>
+                                </tr>
+                                <tr>
+                                    <td>Net Income (TTM)</td>
+                                    <td>$97.0B</td>
+                                </tr>
+                                <tr>
+                                    <td>Beta</td>
+                                    <td>1.2</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Predictions Page -->
+                <div id="predictions-page" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title">AI Stock Predictions</h1>
+                        <div class="date-selector">
+                            <select class="form-control" style="width: auto; display: inline-block;">
+                                <option>All Stocks</option>
+                                <option>Technology</option>
+                                <option>Healthcare</option>
+                                <option>Finance</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="prediction-card">
+                        <div class="prediction-header">
+                            <div class="prediction-stock">AAPL - Apple Inc.</div>
+                            <div class="prediction-confidence">92% Confidence</div>
+                        </div>
+                        <div class="prediction-graph">
+                            <canvas id="aapl-prediction-chart"></canvas>
+                        </div>
+                        <div class="prediction-dates">
+                            <div class="prediction-date">
+                                <div>7-Day</div>
+                                <div class="prediction-price positive">$182.50</div>
+                            </div>
+                            <div class="prediction-date">
+                                <div>30-Day</div>
+                                <div class="prediction-price positive">$195.75</div>
+                            </div>
+                            <div class="prediction-date">
+                                <div>6-Month</div>
+                                <div class="prediction-price positive">$215.40</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="prediction-card">
+                        <div class="prediction-header">
+                            <div class="prediction-stock">NVDA - NVIDIA Corporation</div>
+                            <div class="prediction-confidence">95% Confidence</div>
+                        </div>
+                        <div class="prediction-graph">
+                            <canvas id="nvda-prediction-chart"></canvas>
+                        </div>
+                        <div class="prediction-dates">
+                            <div class="prediction-date">
+                                <div>7-Day</div>
+                                <div class="prediction-price positive">$475.20</div>
+                            </div>
+                            <div class="prediction-date">
+                                <div>30-Day</div>
+                                <div class="prediction-price positive">$510.45</div>
+                            </div>
+                            <div class="prediction-date">
+                                <div>6-Month</div>
+                                <div class="prediction-price positive">$589.80</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="prediction-card">
+                        <div class="prediction-header">
+                            <div class="prediction-stock">TSLA - Tesla Inc.</div>
+                            <div class="prediction-confidence">78% Confidence</div>
+                        </div>
+                        <div class="prediction-graph">
+                            <canvas id="tsla-prediction-chart"></canvas>
+                        </div>
+                        <div class="prediction-dates">
+                            <div class="prediction-date">
+                                <div>7-Day</div>
+                                <div class="prediction-price positive">$255.30</div>
+                            </div>
+                            <div class="prediction-date">
+                                <div>30-Day</div>
+                                <div class="prediction-price positive">$268.90</div>
+                            </div>
+                            <div class="prediction-date">
+                                <div>6-Month</div>
+                                <div class="prediction-price positive">$295.60</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- News Updates Page -->
+                <div id="news-updates-page" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title">Market News & Updates</h1>
+                        <div class="news-filters">
+                            <select class="form-control" style="width: auto; display: inline-block;">
+                                <option>All Categories</option>
+                                <option>Technology</option>
+                                <option>Finance</option>
+                                <option>Economy</option>
+                                <option>Politics</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="news-grid">
+                        <div class="news-card">
+                            <h3>Federal Reserve Holds Interest Rates Steady</h3>
+                            <div class="news-meta">Wall Street Journal - 1 hour ago</div>
+                            <div class="news-summary">The Federal Reserve maintained interest rates at current levels, signaling potential cuts in 2024 if inflation continues to moderate.</div>
+                        </div>
+                        <div class="news-card">
+                            <h3>Tech Stocks Rally on AI Optimism</h3>
+                            <div class="news-meta">Bloomberg - 3 hours ago</div>
+                            <div class="news-summary">Technology stocks led market gains as investors show renewed optimism about AI integration across various industries.</div>
+                        </div>
+                        <div class="news-card">
+                            <h3>Oil Prices Surge on Middle East Tensions</h3>
+                            <div class="news-meta">Reuters - 5 hours ago</div>
+                            <div class="news-summary">Crude oil prices jumped 4% following escalating tensions in the Middle East, raising concerns about supply disruptions.</div>
+                        </div>
+                        <div class="news-card">
+                            <h3>Apple Unveils Revolutionary AI Features</h3>
+                            <div class="news-meta">TechCrunch - 6 hours ago</div>
+                            <div class="news-summary">Apple announced new AI-powered features for its devices, driving stock price up and boosting the broader tech sector.</div>
+                        </div>
+                        <div class="news-card">
+                            <h3>Employment Data Beats Expectations</h3>
+                            <div class="news-meta">CNBC - 8 hours ago</div>
+                            <div class="news-summary">The US economy added 250,000 jobs in October, significantly exceeding forecasts and easing recession concerns.</div>
+                        </div>
+                        <div class="news-card">
+                            <h3>Electric Vehicle Sales Hit Record High</h3>
+                            <div class="news-meta">Forbes - 10 hours ago</div>
+                            <div class="news-summary">Global electric vehicle sales reached a new record, with Tesla maintaining its leadership position in the market.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Help Center Page -->
+                <div id="help-center-page" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title">Help Center</h1>
+                    </div>
+
+                    <div class="market-overview">
+                        <div class="market-card">
+                            <h3><i class="fas fa-question-circle"></i> Frequently Asked Questions</h3>
+                            <div class="faq-item">
+                                <div class="faq-question">
+                                    How accurate are the AI predictions?
+                                    <i class="fas fa-chevron-down"></i>
+                                </div>
+                                <div class="faq-answer">
+                                    Our AI prediction models have an average accuracy of 87.4% based on backtesting across multiple market conditions. However, all investments carry risk, and past performance doesn't guarantee future results.
+                                </div>
+                            </div>
+                            <div class="faq-item">
+                                <div class="faq-question">
+                                    How do I deposit funds into my account?
+                                    <i class="fas fa-chevron-down"></i>
+                                </div>
+                                <div class="faq-answer">
+                                    You can deposit funds using credit/debit cards, bank transfers, or PayPal. Navigate to the Money Deposit page and follow the instructions. Most deposits are processed within 1-2 business days.
+                                </div>
+                            </div>
+                            <div class="faq-item">
+                                <div class="faq-question">
+                                    What fees does Alpha Analytics charge?
+                                    <i class="fas fa-chevron-down"></i>
+                                </div>
+                                <div class="faq-answer">
+                                    We charge a 0.25% commission on stock trades. There are no monthly subscription fees for basic features. Premium features are available through our Pro subscription at $29.99/month.
+                                </div>
+                            </div>
+                            <div class="faq-item">
+                                <div class="faq-question">
+                                    How secure is my personal and financial information?
+                                    <i class="fas fa-chevron-down"></i>
+                                </div>
+                                <div class="faq-answer">
+                                    We use bank-level encryption and security protocols to protect your data. All financial transactions are processed through PCI-compliant payment processors. We never store your full credit card details on our servers.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="market-card">
+                            <h3><i class="fas fa-ticket-alt"></i> Support Tickets</h3>
+                            <div class="ticket">
+                                <div class="ticket-header">
+                                    <div class="ticket-title">Withdrawal Processing Time</div>
+                                    <div class="ticket-status status-open">Open</div>
+                                </div>
+                                <div class="ticket-desc">How long does it typically take to process a withdrawal?</div>
+                                <div class="ticket-date">Created: 2023-10-15</div>
+                            </div>
+                            <div class="ticket">
+                                <div class="ticket-header">
+                                    <div class="ticket-title">API Access Request</div>
+                                    <div class="ticket-status status-closed">Closed</div>
+                                </div>
+                                <div class="ticket-desc">I would like to request API access for my trading bot.</div>
+                                <div class="ticket-date">Created: 2023-10-10</div>
+                            </div>
+                            <button class="btn btn-block" style="margin-top: 15px;">Create New Ticket</button>
+
+                            <h3 style="margin-top: 30px;"><i class="fas fa-comments"></i> Live Chat Support</h3>
+                            <div class="chat-container">
+                                <div class="chat-messages">
+                                    <div class="message support">
+                                        Hello! How can I help you today?
+                                    </div>
+                                    <div class="message user">
+                                        I have a question about my portfolio performance.
+                                    </div>
+                                    <div class="message support">
+                                        I'd be happy to help with that. Could you provide more details about what you'd like to know?
+                                    </div>
+                                </div>
+                                <div class="chat-input">
+                                    <input type="text" placeholder="Type your message...">
+                                    <button class="btn">Send</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Profile Page -->
+                <div id="user-profile-page" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title">User Profile</h1>
+                    </div>
+
+                    <div class="form-container">
+                        <h2 style="text-align: center; margin-bottom: 30px; color: var(--primary);">Personal Information</h2>
+                        <form id="profile-form">
+                            <div class="form-group">
+                                <label for="profile-username">Username</label>
+                                <input type="text" id="profile-username" class="form-control" value="johndoe" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-email">Email Address</label>
+                                <input type="email" id="profile-email" class="form-control" value="john.doe@example.com" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-phone">Phone Number</label>
+                                <input type="tel" id="profile-phone" class="form-control" value="+1 (555) 123-4567">
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-country">Country</label>
+                                <select id="profile-country" class="form-control" required>
+                                    <option value="US" selected>United States</option>
+                                    <option value="CA">Canada</option>
+                                    <option value="UK">United Kingdom</option>
+                                    <option value="AU">Australia</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <button type="submit" class="btn btn-block">Update Profile</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="chart-container" style="margin-top: 30px;">
+                        <div class="chart-title">Account Security</div>
+                        <div style="padding: 20px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                                <div>
+                                    <h4>Two-Factor Authentication</h4>
+                                    <p>Add an extra layer of security to your account</p>
+                                </div>
+                                <button class="btn">Enable 2FA</button>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                                <div>
+                                    <h4>Login History</h4>
+                                    <p>Review your recent account activity</p>
+                                </div>
+                                <button class="btn">View History</button>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <h4>Change Password</h4>
+                                    <p>Update your password regularly for security</p>
+                                </div>
+                                <button class="btn">Change Password</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Page -->
+                <div id="settings-page" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title">Settings</h1>
+                    </div>
+
+                    <div class="tabs">
+                        <div class="tab active" data-tab="notifications">Notifications</div>
+                        <div class="tab" data-tab="appearance">Appearance</div>
+                        <div class="tab" data-tab="privacy">Privacy & Security</div>
+                    </div>
+
+                    <div class="tab-content active" id="notifications-tab">
+                        <h3>Notification Preferences</h3>
+                        <div class="form-group" style="display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--gray-dark);">
+                            <div>
+                                <h4>Email Notifications</h4>
+                                <p>Receive important updates via email</p>
+                            </div>
+                            <input type="checkbox" checked>
+                        </div>
+                        <div class="form-group" style="display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--gray-dark);">
+                            <div>
+                                <h4>Price Alerts</h4>
+                                <p>Get notified when stocks reach your target prices</p>
+                            </div>
+                            <input type="checkbox" checked>
+                        </div>
+                        <div class="form-group" style="display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--gray-dark);">
+                            <div>
+                                <h4>Market News</h4>
+                                <p>Daily market news and updates</p>
+                            </div>
+                            <input type="checkbox">
+                        </div>
+                        <div class="form-group" style="display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--gray-dark);">
+                            <div>
+                                <h4>AI Prediction Updates</h4>
+                                <p>Notifications when AI models update predictions</p>
+                            </div>
+                            <input type="checkbox" checked>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="appearance-tab">
+                        <h3>Theme Settings</h3>
+                        <div class="form-group">
+                            <label for="theme-select">Theme</label>
+                            <select id="theme-select" class="form-control">
+                                <option value="light">Light Theme</option>
+                                <option value="dark">Dark Theme</option>
+                                <option value="auto">Auto (System)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="chart-style">Chart Style</label>
+                            <select id="chart-style" class="form-control">
+                                <option value="modern">Modern</option>
+                                <option value="classic">Classic</option>
+                                <option value="minimal">Minimal</option>
+                            </select>
+                        </div>
+                        <h3 style="margin-top: 30px;">Dashboard Layout</h3>
+                        <div class="form-group">
+                            <label for="default-view">Default View</label>
+                            <select id="default-view" class="form-control">
+                                <option value="dashboard">Dashboard</option>
+                                <option value="portfolio">Portfolio</option>
+                                <option value="predictions">Predictions</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="tab-content" id="privacy-tab">
+                        <h3>Privacy Settings</h3>
+                        <div class="form-group" style="display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--gray-dark);">
+                            <div>
+                                <h4>Data Sharing</h4>
+                                <p>Allow anonymous usage data to improve our services</p>
+                            </div>
+                            <input type="checkbox">
+                        </div>
+                        <div class="form-group" style="display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--gray-dark);">
+                            <div>
+                                <h4>Personalized Ads</h4>
+                                <p>Show personalized investment recommendations</p>
+                            </div>
+                            <input type="checkbox" checked>
+                        </div>
+                        
+                        <h3 style="margin-top: 30px;">Security Settings</h3>
+                        <div class="form-group">
+                            <label for="session-timeout">Session Timeout</label>
+                            <select id="session-timeout" class="form-control">
+                                <option value="15">15 minutes</option>
+                                <option value="30">30 minutes</option>
+                                <option value="60" selected>1 hour</option>
+                                <option value="120">2 hours</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-block" style="margin-top: 20px;">Change Password</button>
+                    </div>
+                </div>
+
+                <!-- Admin Panel Page -->
+                <div id="admin-panel-page" class="page-content">
+                    <div class="page-header">
+                        <h1 class="page-title">Admin Panel</h1>
+                        <div class="admin-actions">
+                            <button class="btn"><i class="fas fa-sync"></i> Refresh Data</button>
+                        </div>
+                    </div>
+
+                    <div class="admin-stats">
+                        <div class="admin-card">
+                            <i class="fas fa-users"></i>
+                            <div class="value">1,247</div>
+                            <div class="label">Total Users</div>
+                        </div>
+                        <div class="admin-card">
+                            <i class="fas fa-money-bill-wave"></i>
+                            <div class="value">$4.2M</div>
+                            <div class="label">Total Deposits</div>
+                        </div>
+                        <div class="admin-card">
+                            <i class="fas fa-chart-line"></i>
+                            <div class="value">87.4%</div>
+                            <div class="label">Prediction Accuracy</div>
+                        </div>
+                        <div class="admin-card">
+                            <i class="fas fa-database"></i>
+                            <div class="value">24.7GB</div>
+                            <div class="label">Data Storage</div>
+                        </div>
+                    </div>
+
+                    <div class="market-overview">
+                        <div class="market-card">
+                            <h3><i class="fas fa-cog"></i> System Management</h3>
+                            <div style="margin-top: 15px;">
+                                <button class="btn btn-block" style="margin-bottom: 10px;">User Management</button>
+                                <button class="btn btn-block" style="margin-bottom: 10px;">Deposit Management</button>
+                                <button class="btn btn-block" style="margin-bottom: 10px;">Stock Database</button>
+                                <button class="btn btn-block" style="margin-bottom: 10px;">Prediction Models</button>
+                                <button class="btn btn-block" style="margin-bottom: 10px;">News Management</button>
+                            </div>
+                        </div>
+                        <div class="market-card">
+                            <h3><i class="fas fa-chart-bar"></i> Global Statistics</h3>
+                            <canvas id="admin-stats-chart" height="250"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container" style="margin-top: 30px;">
+                        <div class="chart-title">Recent User Activity</div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Action</th>
+                                    <th>Time</th>
+                                    <th>IP Address</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>john_doe</td>
+                                    <td>Stock Purchase - AAPL</td>
+                                    <td>2023-10-15 14:23:45</td>
+                                    <td>192.168.1.100</td>
+                                    <td><span class="status-closed">Completed</span></td>
+                                </tr>
+                                <tr>
+                                    <td>jane_smith</td>
+                                    <td>Account Deposit</td>
+                                    <td>2023-10-15 13:45:12</td>
+                                    <td>192.168.1.101</td>
+                                    <td><span class="status-closed">Completed</span></td>
+                                </tr>
+                                <tr>
+                                    <td>mike_johnson</td>
+                                    <td>Password Change</td>
+                                    <td>2023-10-15 12:30:33</td>
+                                    <td>192.168.1.102</td>
+                                    <td><span class="status-closed">Completed</span></td>
+                                </tr>
+                                <tr>
+                                    <td>sarah_wilson</td>
+                                    <td>Stock Sale - TSLA</td>
+                                    <td>2023-10-15 11:15:27</td>
+                                    <td>192.168.1.103</td>
+                                    <td><span class="status-closed">Completed</span></td>
+                                </tr>
+                                <tr>
+                                    <td>robert_brown</td>
+                                    <td>Failed Login Attempt</td>
+                                    <td>2023-10-15 10:05:19</td>
+                                    <td>192.168.1.104</td>
+                                    <td><span class="status-open">Flagged</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Add more pages here as needed -->
+
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <div class="container">
+                <div class="footer-content">
+                    <div class="footer-column">
+                        <h3>Alpha Analytics</h3>
+                        <p>Advanced stock market prediction platform using AI and machine learning to deliver accurate forecasts and insights.</p>
+                    </div>
+                    <div class="footer-column">
+                        <h3>Quick Links</h3>
+                        <ul>
+                            <li><a href="#" class="nav-link" data-page="dashboard">Home</a></li>
+                            <li><a href="#">About Us</a></li>
+                            <li><a href="#">Services</a></li>
+                            <li><a href="#" class="nav-link" data-page="predictions">Predictions</a></li>
+                            <li><a href="#" class="nav-link" data-page="news-updates">News</a></li>
+                        </ul>
+                    </div>
+                    <div class="footer-column">
+                        <h3>Legal</h3>
+                        <ul>
+                            <li><a href="#">Privacy Policy</a></li>
+                            <li><a href="#">Terms of Service</a></li>
+                            <li><a href="#">Disclaimer</a></li>
+                            <li><a href="#">Cookie Policy</a></li>
+                        </ul>
+                    </div>
+                    <div class="footer-column">
+                        <h3>Contact Us</h3>
+                        <ul>
+                            <li><i class="fas fa-map-marker-alt"></i> 123 Financial District, NY</li>
+                            <li><i class="fas fa-phone"></i> +1 (555) 123-4567</li>
+                            <li><i class="fas fa-envelope"></i> support@alphaanalytics.com</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="copyright">
+                    &copy; 2023 Alpha Analytics. All rights reserved.
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBWPlEMB7PEEDN4i6pH6bCI7B8Bp7BqmDk",
+            authDomain: "portfolio-7b880.firebaseapp.com",
+            databaseURL: "https://portfolio-7b880-default-rtdb.firebaseio.com",
+            projectId: "portfolio-7b880",
+            storageBucket: "portfolio-7b880.firebasestorage.app",
+            messagingSenderId: "78440591817",
+            appId: "1:78440591817:web:2c87fa3ec3b7f372897818",
+            measurementId: "G-YZLN0DVFMF"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        const realtimeDb = firebase.database();
+
+        // DOM Elements
+        const authPages = document.getElementById('auth-pages');
+        const mainApp = document.getElementById('main-app');
+        const loginPage = document.getElementById('login-page');
+        const signupPage = document.getElementById('signup-page');
+        const loginForm = document.getElementById('login-form');
+        const signupForm = document.getElementById('signup-form');
+        const showSignup = document.getElementById('show-signup');
+        const showLogin = document.getElementById('show-login');
+        const logoutBtn = document.getElementById('logout-btn');
+        const usernameDisplay = document.getElementById('username-display');
+        const notification = document.getElementById('notification');
+        const logoHome = document.getElementById('logo-home');
+
+        // Finnhub API Configuration
+        const FINNHUB_API_KEY = 'd4cbqchr01qudf6hj3jgd4cbqchr01qudf6hj3k0'; // Replace with your actual Finnhub API key
+        const FINNHUB_BASE_URL = 'https://finnhub.io/api/v1';
+
+        // Current page state
+        let currentPage = 'dashboard';
+
+        // Show notification
+        function showNotification(message, type = 'success') {
+            notification.textContent = message;
+            notification.className = `notification ${type} show`;
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 5000);
+        }
+
+        // Navigation functions
+        function navigateToPage(page) {
+            // Hide all pages
+            document.querySelectorAll('.page-content').forEach(p => {
+                p.classList.remove('active');
+            });
+            
+            // Show selected page
+            const targetPage = document.getElementById(`${page}-page`);
+            if (targetPage) {
+                targetPage.classList.add('active');
+                currentPage = page;
+                
+                // Update active states in navigation
+                document.querySelectorAll('.nav-link').forEach(link => {
+                    link.classList.remove('active');
+                });
+                document.querySelectorAll('.sidebar-link').forEach(link => {
+                    link.classList.remove('active');
+                });
+                
+                // Set active state for current page
+                document.querySelectorAll(`[data-page="${page}"]`).forEach(link => {
+                    link.classList.add('active');
+                });
+                
+                // Update sidebar active state
+                document.querySelectorAll('.sidebar-menu li').forEach(li => {
+                    li.classList.remove('active');
+                });
+                document.querySelectorAll(`.sidebar-link[data-page="${page}"]`).forEach(link => {
+                    link.parentElement.classList.add('active');
+                });
+                
+                // Initialize page-specific content
+                initializePageContent(page);
+            }
+        }
+
+        // Initialize page-specific content
+        function initializePageContent(page) {
+            switch(page) {
+                case 'dashboard':
+                    initTradingViewChart();
+                    loadMarketData();
+                    break;
+                case 'portfolio-overview':
+                    initPortfolioCharts();
+                    break;
+                case 'predictions':
+                    initPredictionCharts();
+                    break;
+                case 'market-insights':
+                    initMarketInsightsCharts();
+                    break;
+                case 'market-stock':
+                    initStockDetailChart();
+                    break;
+                case 'admin-panel':
+                    initAdminCharts();
+                    break;
+            }
+        }
+
+        // Initialize TradingView chart
+        function initTradingViewChart() {
+            if (document.getElementById('tradingview-chart')) {
+                new TradingView.widget({
+                    "width": "100%",
+                    "height": "100%",
+                    "symbol": "NASDAQ:AAPL",
+                    "interval": "D",
+                    "timezone": "Etc/UTC",
+                    "theme": "light",
+                    "style": "1",
+                    "locale": "en",
+                    "toolbar_bg": "#f1f3f6",
+                    "enable_publishing": false,
+                    "allow_symbol_change": true,
+                    "container_id": "tradingview-chart"
+                });
+            }
+        }
+
+        // Initialize portfolio charts
+        function initPortfolioCharts() {
+            // Portfolio performance chart
+            const performanceCtx = document.getElementById('portfolio-performance-chart');
+            if (performanceCtx) {
+                new Chart(performanceCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'],
+                        datasets: [{
+                            label: 'Portfolio Value',
+                            data: [85000, 92000, 101000, 105000, 112000, 108000, 115000, 118000, 122000, 124567],
+                            borderColor: '#3a86ff',
+                            backgroundColor: 'rgba(58, 134, 255, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Asset allocation chart
+            const allocationCtx = document.getElementById('asset-allocation-chart');
+            if (allocationCtx) {
+                new Chart(allocationCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Technology', 'Healthcare', 'Finance', 'Consumer', 'Energy'],
+                        datasets: [{
+                            data: [45, 20, 15, 12, 8],
+                            backgroundColor: [
+                                '#3a86ff',
+                                '#4caf50',
+                                '#ff9800',
+                                '#9c27b0',
+                                '#f44336'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
+            }
+        }
+
+        // Initialize prediction charts
+        function initPredictionCharts() {
+            const stocks = ['aapl', 'nvda', 'tsla'];
+            stocks.forEach(stock => {
+                const ctx = document.getElementById(`${stock}-prediction-chart`);
+                if (ctx) {
+                    new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: ['Now', '7D', '30D', '6M'],
+                            datasets: [{
+                                label: 'Predicted Price',
+                                data: stock === 'aapl' ? [178, 182, 195, 215] : 
+                                      stock === 'nvda' ? [459, 475, 510, 589] : 
+                                      [245, 255, 268, 295],
+                                borderColor: '#4caf50',
+                                backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                                tension: 0.4,
+                                fill: true
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    display: false
+                                },
+                                x: {
+                                    display: true
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+        }
+
+        // Initialize market insights charts
+        function initMarketInsightsCharts() {
+            const sectorCtx = document.getElementById('sector-performance-chart');
+            if (sectorCtx) {
+                new Chart(sectorCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Technology', 'Healthcare', 'Finance', 'Energy', 'Consumer', 'Industrial'],
+                        datasets: [{
+                            label: 'Performance (%)',
+                            data: [12.5, 8.2, 5.7, -2.3, 3.4, 6.1],
+                            backgroundColor: [
+                                '#3a86ff',
+                                '#4caf50',
+                                '#ff9800',
+                                '#f44336',
+                                '#9c27b0',
+                                '#00bcd4'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
+            }
+        }
+
+        // Initialize stock detail chart
+        function initStockDetailChart() {
+            if (document.getElementById('stock-detail-chart')) {
+                new TradingView.widget({
+                    "width": "100%",
+                    "height": "100%",
+                    "symbol": "NASDAQ:AAPL",
+                    "interval": "D",
+                    "timezone": "Etc/UTC",
+                    "theme": "light",
+                    "style": "1",
+                    "locale": "en",
+                    "toolbar_bg": "#f1f3f6",
+                    "enable_publishing": false,
+                    "allow_symbol_change": true,
+                    "container_id": "stock-detail-chart"
+                });
+            }
+        }
+
+        // Initialize admin charts
+        function initAdminCharts() {
+            const adminCtx = document.getElementById('admin-stats-chart');
+            if (adminCtx) {
+                new Chart(adminCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'],
+                        datasets: [{
+                            label: 'New Users',
+                            data: [85, 92, 101, 105, 112, 108, 115, 118, 122, 145],
+                            backgroundColor: '#3a86ff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
+            }
+        }
+
+        // FAQ toggle functionality
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('faq-question') || e.target.closest('.faq-question')) {
+                const faqItem = e.target.closest('.faq-item');
+                faqItem.classList.toggle('active');
+            }
+        });
+
+        // Tab functionality
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('tab')) {
+                const tabId = e.target.getAttribute('data-tab');
+                
+                // Update active tab
+                document.querySelectorAll('.tab').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                e.target.classList.add('active');
+                
+                // Show corresponding tab content
+                document.querySelectorAll('.tab-content').                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById(`${tabId}-tab`).classList.add('active');
+            }
+        });
+
+        // Authentication state observer
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                // User is signed in
+                authPages.classList.add('hidden');
+                mainApp.classList.remove('hidden');
+                usernameDisplay.textContent = user.displayName || user.email.split('@')[0];
+                
+                // Load user data
+                loadUserData(user.uid);
+                
+                // Initialize current page
+                initializePageContent(currentPage);
+            } else {
+                // User is signed out
+                authPages.classList.remove('hidden');
+                mainApp.classList.add('hidden');
+                loginPage.classList.remove('hidden');
+                signupPage.classList.add('hidden');
+            }
+        });
+
+        // Login form handler
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    // Signed in
+                    showNotification('Successfully signed in!', 'success');
+                })
+                .catch((error) => {
+                    showNotification(error.message, 'error');
+                });
+        });
+
+        // Signup form handler
+        signupForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('signup-username').value;
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            const confirmPassword = document.getElementById('signup-confirm').value;
+            
+            if (password !== confirmPassword) {
+                showNotification('Passwords do not match!', 'error');
+                return;
+            }
+            
+            auth.createUserWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    // Signed up
+                    const user = userCredential.user;
+                    
+                    // Update profile with username
+                    return user.updateProfile({
+                        displayName: username
+                    }).then(() => {
+                        // Create user document in Firestore
+                        return db.collection('users').doc(user.uid).set({
+                            username: username,
+                            email: email,
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                            portfolio: {
+                                totalValue: 10000, // Default starting balance
+                                cashBalance: 10000,
+                                holdings: [
+                                    {
+                                        symbol: 'AAPL',
+                                        quantity: 5,
+                                        avgPrice: 145.67,
+                                        currentPrice: 178.32
+                                    },
+                                    {
+                                        symbol: 'MSFT',
+                                        quantity: 3,
+                                        avgPrice: 285.43,
+                                        currentPrice: 329.81
+                                    }
+                                ]
+                            },
+                            settings: {
+                                notifications: true,
+                                theme: 'light'
+                            }
+                        });
+                    });
+                })
+                .then(() => {
+                    showNotification('Account created successfully!', 'success');
+                })
+                .catch((error) => {
+                    showNotification(error.message, 'error');
+                });
+        });
+
+        // Show signup page
+        showSignup.addEventListener('click', (e) => {
+            e.preventDefault();
+            loginPage.classList.add('hidden');
+            signupPage.classList.remove('hidden');
+        });
+
+        // Show login page
+        showLogin.addEventListener('click', (e) => {
+            e.preventDefault();
+            signupPage.classList.add('hidden');
+            loginPage.classList.remove('hidden');
+        });
+
+        // Logout handler
+        logoutBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            auth.signOut()
+                .then(() => {
+                    showNotification('Successfully signed out!', 'success');
+                })
+                .catch((error) => {
+                    showNotification(error.message, 'error');
+                });
+        });
+
+        // Navigation event listeners
+        document.addEventListener('click', (e) => {
+            // Handle navigation links
+            if (e.target.classList.contains('nav-link') || e.target.closest('.nav-link')) {
+                e.preventDefault();
+                const link = e.target.classList.contains('nav-link') ? e.target : e.target.closest('.nav-link');
+                const page = link.getAttribute('data-page');
+                navigateToPage(page);
+            }
+
+            // Handle sidebar links
+            if (e.target.classList.contains('sidebar-link') || e.target.closest('.sidebar-link')) {
+                e.preventDefault();
+                const link = e.target.classList.contains('sidebar-link') ? e.target : e.target.closest('.sidebar-link');
+                const page = link.getAttribute('data-page');
+                navigateToPage(page);
+            }
+
+            // Handle logo click
+            if (e.target === logoHome || e.target.closest('#logo-home')) {
+                e.preventDefault();
+                navigateToPage('dashboard');
+            }
+
+            // Handle footer links
+            if (e.target.classList.contains('footer-link') || e.target.closest('.footer-link')) {
+                e.preventDefault();
+                const link = e.target.classList.contains('footer-link') ? e.target : e.target.closest('.footer-link');
+                const page = link.getAttribute('data-page');
+                navigateToPage(page);
+            }
+        });
+
+        // Load user data from Firestore
+        function loadUserData(userId) {
+            db.collection('users').doc(userId).get()
+                .then((doc) => {
+                    if (doc.exists) {
+                        const userData = doc.data();
+                        
+                        // Update portfolio values
+                        updatePortfolioDisplay(userData.portfolio);
+                        
+                        // Update portfolio holdings table
+                        updatePortfolioHoldings(userData.portfolio.holdings);
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error loading user data:', error);
+                });
+        }
+
+        // Update portfolio display
+        function updatePortfolioDisplay(portfolio) {
+            document.getElementById('portfolio-value').textContent = 
+                `$${portfolio.totalValue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById('cash-balance').textContent = 
+                `$${portfolio.cashBalance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            
+            // Calculate daily change (mock data for demo)
+            const dailyChange = portfolio.totalValue * 0.0125; // 1.25% gain
+            document.getElementById('daily-change').textContent = 
+                `+$${dailyChange.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        }
+
+        // Update portfolio holdings table
+        function updatePortfolioHoldings(holdings) {
+            const tableBody = document.querySelector('#portfolio-holdings tbody');
+            if (!tableBody) return;
+            
+            tableBody.innerHTML = '';
+            
+            if (holdings.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="5" style="text-align: center;">No holdings yet. Start investing!</td></tr>';
+                return;
+            }
+            
+            holdings.forEach(holding => {
+                const profitLoss = (holding.currentPrice - holding.avgPrice) * holding.quantity;
+                const profitLossPercent = ((holding.currentPrice - holding.avgPrice) / holding.avgPrice) * 100;
+                const profitLossClass = profitLoss >= 0 ? 'positive' : 'negative';
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${holding.symbol}</td>
+                    <td>${holding.quantity}</td>
+                    <td>$${holding.avgPrice.toFixed(2)}</td>
+                    <td>$${holding.currentPrice.toFixed(2)}</td>
+                    <td class="${profitLossClass}">$${profitLoss.toFixed(2)} (${profitLossPercent.toFixed(2)}%)</td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Load market data from Finnhub API
+        async function loadMarketData() {
+            try {
+                // Load international markets
+                await loadInternationalMarkets();
+                
+                // Load top movers
+                await loadTopMovers();
+                
+                // Update portfolio holdings with current prices
+                await updatePortfolioWithCurrentPrices();
+            } catch (error) {
+                console.error('Error loading market data:', error);
+                showNotification('Error loading market data. Using sample data.', 'error');
+                
+                // Fallback to sample data
+                loadSampleData();
+            }
+        }
+
+        // Load international markets data
+        async function loadInternationalMarkets() {
+            const indices = [
+                { symbol: '^GSPC', name: 'S&P 500' },
+                { symbol: '^IXIC', name: 'NASDAQ' },
+                { symbol: '^DJI', name: 'Dow Jones' },
+                { symbol: '^FTSE', name: 'FTSE 100' },
+                { symbol: '^N225', name: 'Nikkei 225' }
+            ];
+            
+            const marketsList = document.getElementById('international-markets');
+            if (!marketsList) return;
+            
+            marketsList.innerHTML = '';
+            
+            for (const index of indices) {
+                try {
+                    // In a real implementation, you would use:
+                    // const response = await fetch(`${FINNHUB_BASE_URL}/quote?symbol=${index.symbol}&token=${FINNHUB_API_KEY}`);
+                    // const data = await response.json();
+                    
+                    // For demo purposes, using mock data
+                    const mockData = {
+                        c: Math.random() * 10000 + 20000, // Current price
+                        pc: Math.random() * 10000 + 19000 // Previous close
+                    };
+                    
+                    const changePercent = ((mockData.c - mockData.pc) / mockData.pc) * 100;
+                    const changeClass = changePercent >= 0 ? 'positive' : 'negative';
+                    
+                    const listItem = document.createElement('li');
+                    listItem.innerHTML = `
+                        <span class="stock-name">${index.name}</span>
+                        <span class="stock-price">${mockData.c.toFixed(2)} <span class="change ${changeClass}">${changePercent.toFixed(2)}%</span></span>
+                    `;
+                    
+                    marketsList.appendChild(listItem);
+                } catch (error) {
+                    console.error(`Error loading ${index.name} data:`, error);
+                }
+            }
+        }
+
+        // Load top movers data
+        async function loadTopMovers() {
+            const stocks = [
+                { symbol: 'TSLA', name: 'TSLA' },
+                { symbol: 'NVDA', name: 'NVDA' },
+                { symbol: 'AMZN', name: 'AMZN' },
+                { symbol: 'META', name: 'META' },
+                { symbol: 'GOOGL', name: 'GOOGL' }
+            ];
+            
+            const moversList = document.getElementById('top-movers');
+            if (!moversList) return;
+            
+            moversList.innerHTML = '';
+            
+            for (const stock of stocks) {
+                try {
+                    // Mock data for demo
+                    const mockData = {
+                        c: Math.random() * 500 + 100, // Current price
+                        pc: Math.random() * 500 + 95 // Previous close
+                    };
+                    
+                    const changePercent = ((mockData.c - mockData.pc) / mockData.pc) * 100;
+                    const changeClass = changePercent >= 0 ? 'positive' : 'negative';
+                    
+                    const listItem = document.createElement('li');
+                    listItem.innerHTML = `
+                        <span class="stock-name">${stock.name}</span>
+                        <span class="stock-price">$${mockData.c.toFixed(2)} <span class="change ${changeClass}">${changePercent.toFixed(2)}%</span></span>
+                    `;
+                    
+                    moversList.appendChild(listItem);
+                } catch (error) {
+                    console.error(`Error loading ${stock.name} data:`, error);
+                }
+            }
+        }
+
+        // Update portfolio with current prices
+        async function updatePortfolioWithCurrentPrices() {
+            const user = auth.currentUser;
+            if (!user) return;
+            
+            const userDoc = await db.collection('users').doc(user.uid).get();
+            if (!userDoc.exists) return;
+            
+            const userData = userDoc.data();
+            const holdings = userData.portfolio.holdings;
+            
+            if (holdings.length === 0) return;
+            
+            let totalValue = userData.portfolio.cashBalance;
+            
+            for (let i = 0; i < holdings.length; i++) {
+                const holding = holdings[i];
+                
+                try {
+                    // Mock price update for demo
+                    const priceChange = (Math.random() - 0.5) * 10; // Random price change
+                    holdings[i].currentPrice = Math.max(1, holding.currentPrice + priceChange);
+                    totalValue += holdings[i].currentPrice * holding.quantity;
+                } catch (error) {
+                    console.error(`Error updating price for ${holding.symbol}:`, error);
+                }
+            }
+            
+            // Update user document with new prices and total value
+            await db.collection('users').doc(user.uid).update({
+                'portfolio.holdings': holdings,
+                'portfolio.totalValue': totalValue
+            });
+            
+            // Refresh the UI
+            loadUserData(user.uid);
+        }
+
+        // Load sample data if API fails
+        function loadSampleData() {
+            // Sample international markets data
+            const internationalMarkets = [
+                { name: 'S&P 500', price: 4567.89, change: 0.45 },
+                { name: 'NASDAQ', price: 14234.56, change: 0.67 },
+                { name: 'Dow Jones', price: 35678.90, change: -0.12 },
+                { name: 'FTSE 100', price: 7654.32, change: 0.23 },
+                { name: 'Nikkei 225', price: 28901.23, change: -0.34 }
+            ];
+            
+            const marketsList = document.getElementById('international-markets');
+            if (marketsList) {
+                marketsList.innerHTML = '';
+                
+                internationalMarkets.forEach(market => {
+                    const changeClass = market.change >= 0 ? 'positive' : 'negative';
+                    const listItem = document.createElement('li');
+                    listItem.innerHTML = `
+                        <span class="stock-name">${market.name}</span>
+                        <span class="stock-price">${market.price.toFixed(2)} <span class="change ${changeClass}">${market.change.toFixed(2)}%</span></span>
+                    `;
+                    marketsList.appendChild(listItem);
+                });
+            }
+            
+            // Sample top movers data
+            const topMovers = [
+                { name: 'TSLA', price: 245.67, change: 5.23 },
+                { name: 'NVDA', price: 456.78, change: 3.45 },
+                { name: 'AMZN', price: 134.56, change: 2.12 },
+                { name: 'META', price: 312.34, change: -1.23 },
+                { name: 'GOOGL', price: 123.45, change: -0.89 }
+            ];
+            
+            const moversList = document.getElementById('top-movers');
+            if (moversList) {
+                moversList.innerHTML = '';
+                
+                topMovers.forEach(stock => {
+                    const changeClass = stock.change >= 0 ? 'positive' : 'negative';
+                    const listItem = document.createElement('li');
+                    listItem.innerHTML = `
+                        <span class="stock-name">${stock.name}</span>
+                        <span class="stock-price">$${stock.price.toFixed(2)} <span class="change ${changeClass}">${stock.change.toFixed(2)}%</span></span>
+                    `;
+                    moversList.appendChild(listItem);
+                });
+            }
+        }
+
+        // Form handlers for additional pages
+        document.addEventListener('DOMContentLoaded', function() {
+            // Deposit form handler
+            const depositForm = document.getElementById('deposit-form');
+            if (depositForm) {
+                depositForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const amount = document.getElementById('deposit-amount').value;
+                    showNotification(`Successfully deposited $${amount} to your account!`, 'success');
+                    depositForm.reset();
+                });
+            }
+
+            // Profile form handler
+            const profileForm = document.getElementById('profile-form');
+            if (profileForm) {
+                profileForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    showNotification('Profile updated successfully!', 'success');
+                });
+            }
+
+            // Buy/Sell form calculations
+            const buyQuantity = document.getElementById('buy-quantity');
+            const buyPrice = document.getElementById('buy-price');
+            const buyTotal = document.getElementById('buy-total');
+            const sellQuantity = document.getElementById('sell-quantity');
+            const sellPrice = document.getElementById('sell-price');
+            const sellTotal = document.getElementById('sell-total');
+
+            function calculateBuyTotal() {
+                if (buyQuantity && buyPrice && buyTotal) {
+                    const total = (buyQuantity.value * buyPrice.value).toFixed(2);
+                    buyTotal.value = `$${total}`;
+                }
+            }
+
+            function calculateSellTotal() {
+                if (sellQuantity && sellPrice && sellTotal) {
+                    const total = (sellQuantity.value * sellPrice.value).toFixed(2);
+                    sellTotal.value = `$${total}`;
+                }
+            }
+
+            if (buyQuantity && buyPrice) {
+                buyQuantity.addEventListener('input', calculateBuyTotal);
+                buyPrice.addEventListener('input', calculateBuyTotal);
+            }
+
+            if (sellQuantity && sellPrice) {
+                sellQuantity.addEventListener('input', calculateSellTotal);
+                sellPrice.addEventListener('input', calculateSellTotal);
+            }
+
+            // Initialize calculations
+            calculateBuyTotal();
+            calculateSellTotal();
+        });
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Alpha Analytics platform initialized');
+            
+            // Check if user is already logged in
+            if (auth.currentUser) {
+                authPages.classList.add('hidden');
+                mainApp.classList.remove('hidden');
+                usernameDisplay.textContent = auth.currentUser.displayName || auth.currentUser.email.split('@')[0];
+                loadUserData(auth.currentUser.uid);
+                initializePageContent(currentPage);
+            }
+
+            // Initialize all charts on page load
+            initPortfolioCharts();
+            initPredictionCharts();
+            initMarketInsightsCharts();
+            initAdminCharts();
+        });
+
+        // Auto-refresh market data every 30 seconds
+        setInterval(() => {
+            if (currentPage === 'dashboard') {
+                loadMarketData();
+            }
+        }, 30000);
+    </script>
+</body>
+</html>
